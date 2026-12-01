@@ -425,6 +425,7 @@ SELECT
   p.id,
   p.sku,
   p.nombre,
+  p.descripcion,
   c.nombre AS categoria,
   pr.nombre_empresa AS proveedor,
   p.unidad_medida,

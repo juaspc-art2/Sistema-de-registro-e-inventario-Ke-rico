@@ -98,6 +98,8 @@ final class Inventario
             'id'               => (int) $fila['id'],
             'sku'              => (string) $fila['sku'],
             'nombre'           => (string) $fila['nombre'],
+            // ?? '': una base importada antes de que la vista trajera la descripción sigue funcionando
+            'descripcion'      => (string) ($fila['descripcion'] ?? ''),
             'categoria'        => (string) $fila['categoria'],
             'proveedor'        => $fila['proveedor'] === null ? '' : (string) $fila['proveedor'],
             'unidad_medida'    => (string) $fila['unidad_medida'],
