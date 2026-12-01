@@ -33,15 +33,21 @@ final class Bd
             $c['charset']
         );
 
+        $opciones = [
+            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES   => false,
+            PDO::ATTR_STRINGIFY_FETCHES  => false,
+            // El código mezcla date() de PHP con NOW() de MySQL: ambos deben usar el mismo reloj.
+            // sql_mode fijo al del XAMPP donde se probó: MySQL 8 y las bases en la nube traen otro (ONLY_FULL_GROUP_BY, ANSI)
+            PDO::MYSQL_ATTR_INIT_COMMAND => "SET time_zone = '" . date('P') . "', sql_mode = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION'",
+        ];
+        if (($c['ssl_ca'] ?? '') !== '') {
+            $opciones[PDO::MYSQL_ATTR_SSL_CA] = $c['ssl_ca'];
+        }
+
         try {
-            self::$conexion = new PDO($dsn, $c['usuario'], $c['password'], [
-                PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES   => false,
-                PDO::ATTR_STRINGIFY_FETCHES  => false,
-                // El código mezcla date() de PHP con NOW() de MySQL: ambos deben usar el mismo reloj
-                PDO::MYSQL_ATTR_INIT_COMMAND => "SET time_zone = '" . date('P') . "'",
-            ]);
+            self::$conexion = new PDO($dsn, $c['usuario'], $c['password'], $opciones);
         } catch (PDOException $e) {
             throw new RuntimeException('No fue posible conectar con la base de datos: ' . $e->getMessage(), 500, $e);
         }
