@@ -11,7 +11,8 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* \
  && a2enmod rewrite headers \
  && sed -i 's/80/${PORT}/' /etc/apache2/ports.conf /etc/apache2/sites-available/000-default.conf \
- && sed -i 's/MaxRequestWorkers.*/MaxRequestWorkers 10/' /etc/apache2/mods-available/mpm_prefork.conf
+ && sed -i 's/MaxRequestWorkers.*/MaxRequestWorkers 10/' /etc/apache2/mods-available/mpm_prefork.conf \
+ && echo 'pdo_mysql.default_socket = /run/mysqld/mysqld.sock' > /usr/local/etc/php/conf.d/mariadb.ini
 
 # Render indica el puerto en PORT; Apache lo lee al arrancar
 ENV PORT=10000
@@ -23,7 +24,7 @@ RUN mkdir -p /run/mysqld && chown mysql:mysql /run/mysqld \
  && for i in $(seq 30); do mariadb-admin ping --silent && break; sleep 1; done \
  && mariadb < /tmp/bd/kerico_seed.sql \
  && mariadb kerico < /tmp/bd/procedimientos.sql \
- && mariadb -e "CREATE USER 'kerico'@'%'; GRANT ALL PRIVILEGES ON kerico.* TO 'kerico'@'%'" \
+ && mariadb -e "CREATE USER 'kerico'@'localhost'; GRANT ALL PRIVILEGES ON kerico.* TO 'kerico'@'localhost'" \
  && mariadb-admin shutdown \
  && while [ -e /run/mysqld/mysqld.pid ]; do sleep 1; done \
  && rm -rf /tmp/bd
