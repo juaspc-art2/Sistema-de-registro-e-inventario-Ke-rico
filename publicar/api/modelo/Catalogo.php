@@ -19,10 +19,7 @@ final class Catalogo
             'descripcion' => (string) $c['descripcion'],
             'activo'      => (int) $c['activo'] === 1,
             'productos'   => (int) $c['productos'],
-        ], Bd::consultar(
-            'SELECT c.*, (SELECT COUNT(*) FROM productos p WHERE p.categoria_id = c.id AND p.deleted_at IS NULL) AS productos
-             FROM categorias c WHERE c.deleted_at IS NULL ORDER BY c.nombre'
-        ));
+        ], Bd::llamar('sp_categoria_listar'));
     }
 
     public static function crearProducto(array $datos): array
@@ -49,19 +46,13 @@ final class Catalogo
 
     private static function insertarProducto(array $datos): int
     {
-        $id = Bd::insertar(
-            'INSERT INTO productos
-                (sku, nombre, descripcion, categoria_id, proveedor_id, unidad_medida, precio_costo,
-                 precio_venta, iva_porcentaje, stock_actual, punto_reorden, stock_maximo, es_insumo, imagen, activo)
-             VALUES (?,?,?,?,?,?,?,?,?,0,?,?,?,?,?)',
-            [
-                $datos['sku'], $datos['nombre'], $datos['descripcion'], $datos['categoria_id'],
-                $datos['proveedor_id'], $datos['unidad_medida'], $datos['precio_costo'],
-                $datos['precio_venta'], $datos['iva_porcentaje'], $datos['punto_reorden'],
-                $datos['stock_maximo'], $datos['es_insumo'] ? 1 : 0, $datos['imagen'],
-                $datos['activo'] ? 1 : 0,
-            ]
-        );
+        $id = (int) Bd::llamar('sp_producto_crear', [
+            $datos['sku'], $datos['nombre'], $datos['descripcion'], $datos['categoria_id'],
+            $datos['proveedor_id'], $datos['unidad_medida'], $datos['precio_costo'],
+            $datos['precio_venta'], $datos['iva_porcentaje'], $datos['punto_reorden'],
+            $datos['stock_maximo'], $datos['es_insumo'] ? 1 : 0, $datos['imagen'],
+            $datos['activo'] ? 1 : 0,
+        ])[0]['id'];
 
         $stockInicial = (float) ($datos['stock_inicial'] ?? 0);
         if ($stockInicial > 0) {
@@ -117,20 +108,14 @@ final class Catalogo
             Autenticacion::exigir('productos.precio');
         }
 
-        Bd::ejecutar(
-            'UPDATE productos SET
-                sku = ?, nombre = ?, descripcion = ?, categoria_id = ?, proveedor_id = ?, unidad_medida = ?,
-                precio_costo = ?, precio_venta = ?, iva_porcentaje = ?, punto_reorden = ?, stock_maximo = ?,
-                es_insumo = ?, imagen = ?, activo = ?
-             WHERE id = ?',
-            [
-                $datos['sku'], $datos['nombre'], $datos['descripcion'], $datos['categoria_id'],
-                $datos['proveedor_id'], $datos['unidad_medida'], $datos['precio_costo'],
-                $datos['precio_venta'], $datos['iva_porcentaje'], $datos['punto_reorden'],
-                $datos['stock_maximo'], $datos['es_insumo'] ? 1 : 0, $datos['imagen'],
-                $datos['activo'] ? 1 : 0, $id,
-            ]
-        );
+        Bd::llamar('sp_producto_actualizar', [
+            $id,
+            $datos['sku'], $datos['nombre'], $datos['descripcion'], $datos['categoria_id'],
+            $datos['proveedor_id'], $datos['unidad_medida'], $datos['precio_costo'],
+            $datos['precio_venta'], $datos['iva_porcentaje'], $datos['punto_reorden'],
+            $datos['stock_maximo'], $datos['es_insumo'] ? 1 : 0, $datos['imagen'],
+            $datos['activo'] ? 1 : 0,
+        ]);
 
         Inventario::evaluarAlerta(
             $id,
@@ -175,12 +160,7 @@ final class Catalogo
             throw ErrorHttp::noEncontrado('El producto no existe');
         }
 
-        Bd::ejecutar('UPDATE productos SET activo = 0, deleted_at = NOW() WHERE id = ?', [$id]);
-        Bd::ejecutar(
-            "UPDATE alertas_stock SET estado = 'Resuelta', resuelta_en = NOW()
-             WHERE producto_id = ? AND estado <> 'Resuelta'",
-            [$id]
-        );
+        Bd::llamar('sp_producto_eliminar', [$id]);
 
         Bitacora::registrar(
             'PRODUCTO_ELIMINAR',
@@ -201,7 +181,7 @@ final class Catalogo
             throw ErrorHttp::noEncontrado('El producto no está en la papelera');
         }
 
-        Bd::ejecutar('UPDATE productos SET activo = 1, deleted_at = NULL WHERE id = ?', [$id]);
+        Bd::llamar('sp_producto_restaurar', [$id]);
 
         Inventario::evaluarAlerta(
             $id,
@@ -289,15 +269,6 @@ final class Catalogo
 
     public static function clientes(string $busqueda = ''): array
     {
-        $sql = 'SELECT * FROM clientes WHERE deleted_at IS NULL';
-        $parametros = [];
-        if ($busqueda !== '') {
-            $sql .= ' AND (nombre LIKE ? OR documento LIKE ?)';
-            $parametros[] = '%' . $busqueda . '%';
-            $parametros[] = '%' . $busqueda . '%';
-        }
-        $sql .= ' ORDER BY nombre LIMIT 200';
-
         return array_map(static fn (array $c): array => [
             'id'             => (int) $c['id'],
             'tipo_documento' => (string) $c['tipo_documento'],
@@ -306,23 +277,19 @@ final class Catalogo
             'telefono'       => (string) $c['telefono'],
             'correo'         => (string) $c['correo'],
             'direccion'      => (string) $c['direccion'],
-        ], Bd::consultar($sql, $parametros));
+        ], Bd::llamar('sp_cliente_listar', [$busqueda]));
     }
 
     public static function crearCliente(array $datos): array
     {
-        $id = Bd::insertar(
-            'INSERT INTO clientes (tipo_documento, documento, nombre, telefono, correo, direccion)
-             VALUES (?,?,?,?,?,?)',
-            [
-                $datos['tipo_documento'], $datos['documento'], $datos['nombre'],
-                $datos['telefono'], $datos['correo'], $datos['direccion'],
-            ]
-        );
+        $id = (int) Bd::llamar('sp_cliente_crear', [
+            $datos['tipo_documento'], $datos['documento'], $datos['nombre'],
+            $datos['telefono'], $datos['correo'], $datos['direccion'],
+        ])[0]['id'];
 
         Bitacora::registrar('CLIENTE_CREAR', 'Ventas', 'Cliente ' . $datos['nombre'] . ' registrado', 'Info', 'clientes', $id);
 
-        $fila = Bd::primero('SELECT * FROM clientes WHERE id = ?', [$id]);
+        $fila = Bd::llamar('sp_cliente_obtener', [$id])[0];
         return [
             'id'             => (int) $fila['id'],
             'tipo_documento' => (string) $fila['tipo_documento'],

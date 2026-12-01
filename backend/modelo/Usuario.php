@@ -67,7 +67,7 @@ final class Usuario
 
         self::exigirOtroAdministrador($usuario);
 
-        Bd::ejecutar('UPDATE usuarios SET activo = 0, deleted_at = NOW() WHERE id = ?', [$id]);
+        Bd::llamar('sp_usuario_eliminar', [$id]);
         Autenticacion::cerrarSesionesDe($id);
 
         Bitacora::registrar(
@@ -89,7 +89,7 @@ final class Usuario
             throw ErrorHttp::noEncontrado('El usuario no está en la papelera');
         }
 
-        Bd::ejecutar('UPDATE usuarios SET activo = 1, deleted_at = NULL WHERE id = ?', [$id]);
+        Bd::llamar('sp_usuario_restaurar', [$id]);
 
         Bitacora::registrar(
             'USUARIO_RESTAURAR',
@@ -119,12 +119,7 @@ final class Usuario
 
     public static function porId(int $id): array
     {
-        $fila = Bd::primero(
-            'SELECT u.*, r.nombre AS rol,
-                    (SELECT COUNT(*) FROM sesiones s WHERE s.usuario_id = u.id AND s.cerrada_en IS NULL) AS sesiones_activas
-             FROM usuarios u JOIN roles r ON r.id = u.rol_id WHERE u.id = ? AND u.deleted_at IS NULL',
-            [$id]
-        );
+        $fila = Bd::llamar('sp_usuario_obtener', [$id])[0] ?? null;
         if ($fila === null) {
             throw ErrorHttp::noEncontrado('El usuario no existe');
         }
@@ -176,19 +171,13 @@ final class Usuario
         self::validarUnico('documento', $datos['documento'], null, 'El documento ya está registrado');
         self::exigirRol((int) $datos['rol_id']);
 
-        $id = Bd::insertar(
-            'INSERT INTO usuarios
-                (usuario, password_hash, nombre, apellido, tipo_documento, documento, fecha_nac,
-                 correo, telefono, cargo, rol_id, activo)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
-            [
-                $datos['usuario'],
-                password_hash($datos['password'], PASSWORD_BCRYPT),
-                $datos['nombre'], $datos['apellido'], $datos['tipo_documento'], $datos['documento'],
-                $datos['fecha_nac'], $datos['correo'], $datos['telefono'], $datos['cargo'],
-                $datos['rol_id'], $datos['activo'] ? 1 : 0,
-            ]
-        );
+        $id = (int) Bd::llamar('sp_usuario_crear', [
+            $datos['usuario'],
+            password_hash($datos['password'], PASSWORD_BCRYPT),
+            $datos['nombre'], $datos['apellido'], $datos['tipo_documento'], $datos['documento'],
+            $datos['fecha_nac'], $datos['correo'], $datos['telefono'], $datos['cargo'],
+            $datos['rol_id'], $datos['activo'] ? 1 : 0,
+        ])[0]['id'];
 
         Bitacora::registrar(
             'USUARIO_CREAR',
@@ -221,23 +210,15 @@ final class Usuario
             self::exigirOtroAdministrador($antes);
         }
 
-        Bd::ejecutar(
-            'UPDATE usuarios SET
-                usuario = ?, nombre = ?, apellido = ?, tipo_documento = ?, documento = ?, fecha_nac = ?,
-                correo = ?, telefono = ?, cargo = ?, rol_id = ?, activo = ?
-             WHERE id = ?',
-            [
-                $datos['usuario'], $datos['nombre'], $datos['apellido'], $datos['tipo_documento'],
-                $datos['documento'], $datos['fecha_nac'], $datos['correo'], $datos['telefono'],
-                $datos['cargo'], $datos['rol_id'], $datos['activo'] ? 1 : 0, $id,
-            ]
-        );
+        Bd::llamar('sp_usuario_actualizar', [
+            $id,
+            $datos['usuario'], $datos['nombre'], $datos['apellido'], $datos['tipo_documento'],
+            $datos['documento'], $datos['fecha_nac'], $datos['correo'], $datos['telefono'],
+            $datos['cargo'], $datos['rol_id'], $datos['activo'] ? 1 : 0,
+        ]);
 
         if (!empty($datos['password'])) {
-            Bd::ejecutar(
-                'UPDATE usuarios SET password_hash = ? WHERE id = ?',
-                [password_hash($datos['password'], PASSWORD_BCRYPT), $id]
-            );
+            Bd::llamar('sp_usuario_cambiar_password', [$id, password_hash($datos['password'], PASSWORD_BCRYPT)]);
             // Quien tuviera abierta una sesión con la contraseña anterior queda fuera; la del propio administrador sigue
             Autenticacion::cerrarSesionesDe($id, (string) Autenticacion::tokenActual());
             Bitacora::registrar(
@@ -288,7 +269,7 @@ final class Usuario
             throw ErrorHttp::validacion('La nueva contraseña debe tener al menos 3 caracteres', ['password_nueva' => 'Muy corta']);
         }
 
-        Bd::ejecutar('UPDATE usuarios SET password_hash = ? WHERE id = ?', [password_hash($nueva, PASSWORD_BCRYPT), $id]);
+        Bd::llamar('sp_usuario_cambiar_password', [$id, password_hash($nueva, PASSWORD_BCRYPT)]);
         // Las demás sesiones del usuario se cierran: si alguien más entró con la clave anterior, queda fuera
         Autenticacion::cerrarSesionesDe($id, (string) Autenticacion::tokenActual());
 

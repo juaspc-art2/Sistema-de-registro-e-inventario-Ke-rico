@@ -19,7 +19,7 @@ final class Inventario
 
     public static function producto(int $id): array
     {
-        $fila = Bd::primero('SELECT * FROM v_estado_inventario WHERE id = ?', [$id]);
+        $fila = Bd::llamar('sp_producto_obtener', [$id])[0] ?? null;
         if ($fila === null) {
             throw ErrorHttp::noEncontrado('El producto solicitado no existe');
         }

@@ -85,6 +85,21 @@ final class Bd
         return $sentencia->rowCount();
     }
 
+    // Ejecuta un procedimiento almacenado (database/procedimientos.sql) y devuelve las filas de su primer resultado.
+    // $procedimiento es siempre un nombre fijo del código, nunca un dato del usuario
+    public static function llamar(string $procedimiento, array $parametros = []): array
+    {
+        $marcas = implode(', ', array_fill(0, count($parametros), '?'));
+        $sentencia = self::conexion()->prepare('CALL ' . $procedimiento . '(' . $marcas . ')');
+        $sentencia->execute(array_values($parametros));
+        $filas = $sentencia->columnCount() > 0 ? $sentencia->fetchAll() : [];
+        // Todo CALL deja un resultado extra con su estado: se agota para que la siguiente consulta no falle
+        while ($sentencia->nextRowset()) {
+        }
+        $sentencia->closeCursor();
+        return $filas;
+    }
+
     public static function insertar(string $sql, array $parametros = []): int
     {
         self::ejecutar($sql, $parametros);

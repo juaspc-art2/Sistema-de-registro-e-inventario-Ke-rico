@@ -131,6 +131,20 @@ if ($conexion !== null) {
         $faltanVistas === [] ? (count($VISTAS) . ' presentes') : ('faltan: ' . implode(', ', $faltanVistas))
     );
 
+    // Los 25 de database/procedimientos.sql; kerico_seed.sql borra la base y con ella los procedimientos
+    $procedimientos = (int) $conexion->query(
+        "SELECT COUNT(*) FROM information_schema.ROUTINES
+         WHERE ROUTINE_SCHEMA = DATABASE() AND ROUTINE_TYPE = 'PROCEDURE' AND ROUTINE_NAME LIKE 'sp\\_%'"
+    )->fetchColumn();
+    revisar(
+        $resultados,
+        'Procedimientos almacenados',
+        $procedimientos >= 25,
+        $procedimientos >= 25
+            ? ($procedimientos . ' presentes')
+            : ($procedimientos . ' de 25: importe database/procedimientos.sql con la base seleccionada')
+    );
+
     if ($faltanTablas === []) {
         $usuarios = (int) $conexion->query('SELECT COUNT(*) FROM usuarios')->fetchColumn();
         $productos = (int) $conexion->query('SELECT COUNT(*) FROM productos')->fetchColumn();

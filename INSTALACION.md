@@ -20,6 +20,9 @@ activadas por defecto en XAMPP.
 3. Vaya a la pestaña **Importar**.
 4. Pulse **Seleccionar archivo** y elija `database/kerico_seed.sql`.
 5. Pulse **Continuar**.
+6. Seleccione la base **kerico** en el panel izquierdo, vuelva a **Importar** y cargue
+   `database/procedimientos.sql`: son los 25 procedimientos almacenados del CRUD de productos,
+   categorías, proveedores, clientes, usuarios y promociones. Sin ellos esos módulos no funcionan.
 
 El script borra la base `kerico` si existe, la vuelve a crear y carga:
 
@@ -35,20 +38,25 @@ Si prefiere la consola:
 
 ```bash
 mysql -u root < database/kerico_seed.sql
+mysql -u root kerico < database/procedimientos.sql
 ```
 
-### Los dos archivos SQL
+### Los archivos SQL
 
 | Archivo | Qué hace | Cuándo usarlo |
 |---|---|---|
 | `kerico_seed.sql` | Esquema, vistas y datos de arranque | Instalación normal y para volver al estado de demostración |
 | `kerico.sql` | Solo esquema y vistas, sin una sola fila | Cuando quiera la base en blanco para cargar datos reales |
+| `procedimientos.sql` | Los procedimientos almacenados del CRUD (y su matriz CRUD en el encabezado) | Siempre, después de cualquiera de los dos anteriores |
 
-Ambos hacen `DROP DATABASE IF EXISTS kerico` y la vuelven a crear, así que cualquiera de los
-dos se puede ejecutar las veces que haga falta. No se combinan: se usa uno **o** el otro.
+`kerico_seed.sql` y `kerico.sql` hacen `DROP DATABASE IF EXISTS kerico` y la vuelven a crear, así
+que cualquiera de los dos se puede ejecutar las veces que haga falta. No se combinan entre sí: se
+usa uno **o** el otro. Como al borrar la base también se borran los procedimientos, después de
+cualquiera de los dos se importa siempre `procedimientos.sql`.
 
 ```bash
 mysql -u root < database/kerico_seed.sql
+mysql -u root kerico < database/procedimientos.sql
 ```
 
 **Atención con `kerico.sql`:** deja la base sin usuarios, y el sistema no tiene registro
@@ -366,7 +374,7 @@ Requisitos en la máquina destino: **Apache con `mod_rewrite`**, **PHP 8.1 o sup
 las extensiones `pdo_mysql`, `mbstring`, `json`, `fileinfo` y `zip`, y **MySQL o MariaDB**.
 XAMPP trae todo eso de fábrica.
 
-1. Importe `database/kerico_seed.sql`.
+1. Importe `database/kerico_seed.sql` y después `database/procedimientos.sql` en la base `kerico`.
 2. Copie la carpeta `publicar/` a `htdocs`, con el nombre que quiera.
 3. Abra `http://localhost/<nombre>/`.
 

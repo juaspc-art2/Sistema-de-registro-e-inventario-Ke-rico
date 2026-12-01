@@ -22,10 +22,11 @@ tocar el comprobante, en la página o en el PDF.
 ## Antes de ejecutar
 
 1. Apache y MySQL encendidos.
-2. Base de datos recién cargada desde `database/kerico_seed.sql`.
+2. Base de datos recién cargada desde `database/kerico_seed.sql`, y `database/procedimientos.sql`
+   importado encima.
 3. Backend publicado y respondiendo.
 
-Las suites modifican datos. Vuelva a importar `database/kerico_seed.sql` antes de cada corrida
+Las suites modifican datos. Vuelva a importar `database/kerico_seed.sql` (y `procedimientos.sql`) antes de cada corrida
 para partir siempre del mismo estado.
 
 ## Ejecutar

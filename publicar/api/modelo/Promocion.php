@@ -53,7 +53,7 @@ final class Promocion
     public static function eliminar(int $id): void
     {
         $promocion = self::porId($id);
-        Bd::ejecutar('UPDATE promociones SET activa = 0, deleted_at = NOW() WHERE id = ?', [$id]);
+        Bd::llamar('sp_promocion_eliminar', [$id]);
 
         \Kerico\Nucleo\Bitacora::registrar(
             'PROMOCION_ELIMINAR',
@@ -74,7 +74,7 @@ final class Promocion
             throw ErrorHttp::noEncontrado('La promoción no está en la papelera');
         }
 
-        Bd::ejecutar('UPDATE promociones SET activa = 1, deleted_at = NULL WHERE id = ?', [$id]);
+        Bd::llamar('sp_promocion_restaurar', [$id]);
 
         \Kerico\Nucleo\Bitacora::registrar(
             'PROMOCION_RESTAURAR',
@@ -90,14 +90,7 @@ final class Promocion
 
     public static function porId(int $id): array
     {
-        $fila = Bd::primero(
-            'SELECT p.*, pr.nombre AS producto_nombre, c.nombre AS categoria_nombre
-             FROM promociones p
-             LEFT JOIN productos pr ON pr.id = p.producto_id
-             LEFT JOIN categorias c ON c.id = p.categoria_id
-             WHERE p.id = ? AND p.deleted_at IS NULL',
-            [$id]
-        );
+        $fila = Bd::llamar('sp_promocion_obtener', [$id])[0] ?? null;
         if ($fila === null) {
             throw ErrorHttp::noEncontrado('La promoción no existe');
         }
@@ -236,55 +229,42 @@ final class Promocion
 
     public static function crear(array $datos, int $usuarioId): int
     {
-        return Bd::insertar(
-            'INSERT INTO promociones
-                (codigo, descripcion, tipo, valor, alcance, producto_id, categoria_id, monto_minimo,
-                 fecha_inicio, fecha_fin, usos_maximos, requiere_autorizacion, activa, creado_por)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-            [
-                $datos['codigo'],
-                $datos['descripcion'],
-                $datos['tipo'],
-                $datos['valor'],
-                $datos['alcance'],
-                $datos['producto_id'],
-                $datos['categoria_id'],
-                $datos['monto_minimo'],
-                $datos['fecha_inicio'],
-                $datos['fecha_fin'],
-                $datos['usos_maximos'],
-                $datos['requiere_autorizacion'] ? 1 : 0,
-                $datos['activa'] ? 1 : 0,
-                $usuarioId,
-            ]
-        );
+        return (int) Bd::llamar('sp_promocion_crear', [
+            $datos['codigo'],
+            $datos['descripcion'],
+            $datos['tipo'],
+            $datos['valor'],
+            $datos['alcance'],
+            $datos['producto_id'],
+            $datos['categoria_id'],
+            $datos['monto_minimo'],
+            $datos['fecha_inicio'],
+            $datos['fecha_fin'],
+            $datos['usos_maximos'],
+            $datos['requiere_autorizacion'] ? 1 : 0,
+            $datos['activa'] ? 1 : 0,
+            $usuarioId,
+        ])[0]['id'];
     }
 
     public static function actualizar(int $id, array $datos): void
     {
-        Bd::ejecutar(
-            'UPDATE promociones SET
-                codigo = ?, descripcion = ?, tipo = ?, valor = ?, alcance = ?, producto_id = ?,
-                categoria_id = ?, monto_minimo = ?, fecha_inicio = ?, fecha_fin = ?, usos_maximos = ?,
-                requiere_autorizacion = ?, activa = ?
-             WHERE id = ?',
-            [
-                $datos['codigo'],
-                $datos['descripcion'],
-                $datos['tipo'],
-                $datos['valor'],
-                $datos['alcance'],
-                $datos['producto_id'],
-                $datos['categoria_id'],
-                $datos['monto_minimo'],
-                $datos['fecha_inicio'],
-                $datos['fecha_fin'],
-                $datos['usos_maximos'],
-                $datos['requiere_autorizacion'] ? 1 : 0,
-                $datos['activa'] ? 1 : 0,
-                $id,
-            ]
-        );
+        Bd::llamar('sp_promocion_actualizar', [
+            $id,
+            $datos['codigo'],
+            $datos['descripcion'],
+            $datos['tipo'],
+            $datos['valor'],
+            $datos['alcance'],
+            $datos['producto_id'],
+            $datos['categoria_id'],
+            $datos['monto_minimo'],
+            $datos['fecha_inicio'],
+            $datos['fecha_fin'],
+            $datos['usos_maximos'],
+            $datos['requiere_autorizacion'] ? 1 : 0,
+            $datos['activa'] ? 1 : 0,
+        ]);
     }
 
     public static function alternar(int $id): array

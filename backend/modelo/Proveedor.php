@@ -87,10 +87,7 @@ final class Proveedor
 
     public static function porId(int $id): array
     {
-        $fila = Bd::primero(
-            self::COLUMNAS . ' FROM proveedores p WHERE p.id = ? AND p.deleted_at IS NULL',
-            [$id]
-        );
+        $fila = Bd::llamar('sp_proveedor_obtener', [$id])[0] ?? null;
         if ($fila === null) {
             throw ErrorHttp::noEncontrado('El proveedor no existe');
         }
@@ -131,16 +128,11 @@ final class Proveedor
     {
         self::validarNit($datos['nit'], null);
 
-        $id = Bd::insertar(
-            'INSERT INTO proveedores
-                (nombre_empresa, nit, telefono, correo, direccion, contacto_nombre, tipo_productos, estado, calificacion, notas)
-             VALUES (?,?,?,?,?,?,?,?,?,?)',
-            [
-                $datos['nombre_empresa'], $datos['nit'], $datos['telefono'], $datos['correo'],
-                $datos['direccion'], $datos['contacto_nombre'], $datos['tipo_productos'],
-                $datos['estado'], $datos['calificacion'], $datos['notas'],
-            ]
-        );
+        $id = (int) Bd::llamar('sp_proveedor_crear', [
+            $datos['nombre_empresa'], $datos['nit'], $datos['telefono'], $datos['correo'],
+            $datos['direccion'], $datos['contacto_nombre'], $datos['tipo_productos'],
+            $datos['estado'], $datos['calificacion'], $datos['notas'],
+        ])[0]['id'];
 
         Bitacora::registrar(
             'PROVEEDOR_CREAR',
@@ -163,17 +155,12 @@ final class Proveedor
 
         self::validarNit($datos['nit'], $id);
 
-        Bd::ejecutar(
-            'UPDATE proveedores SET
-                nombre_empresa = ?, nit = ?, telefono = ?, correo = ?, direccion = ?,
-                contacto_nombre = ?, tipo_productos = ?, estado = ?, calificacion = ?, notas = ?
-             WHERE id = ?',
-            [
-                $datos['nombre_empresa'], $datos['nit'], $datos['telefono'], $datos['correo'],
-                $datos['direccion'], $datos['contacto_nombre'], $datos['tipo_productos'],
-                $datos['estado'], $datos['calificacion'], $datos['notas'], $id,
-            ]
-        );
+        Bd::llamar('sp_proveedor_actualizar', [
+            $id,
+            $datos['nombre_empresa'], $datos['nit'], $datos['telefono'], $datos['correo'],
+            $datos['direccion'], $datos['contacto_nombre'], $datos['tipo_productos'],
+            $datos['estado'], $datos['calificacion'], $datos['notas'],
+        ]);
 
         $nivel = $antes['estado'] !== $datos['estado'] ? 'Advertencia' : 'Info';
         $descripcion = $antes['estado'] !== $datos['estado']
@@ -201,7 +188,7 @@ final class Proveedor
             throw ErrorHttp::noEncontrado('El proveedor no existe');
         }
 
-        Bd::ejecutar("UPDATE proveedores SET estado = 'Inactivo', deleted_at = NOW() WHERE id = ?", [$id]);
+        Bd::llamar('sp_proveedor_eliminar', [$id]);
 
         Bitacora::registrar(
             'PROVEEDOR_ELIMINAR',
@@ -222,7 +209,7 @@ final class Proveedor
             throw ErrorHttp::noEncontrado('El proveedor no está en la papelera');
         }
 
-        Bd::ejecutar("UPDATE proveedores SET estado = 'Activo', deleted_at = NULL WHERE id = ?", [$id]);
+        Bd::llamar('sp_proveedor_restaurar', [$id]);
 
         Bitacora::registrar(
             'PROVEEDOR_RESTAURAR',
