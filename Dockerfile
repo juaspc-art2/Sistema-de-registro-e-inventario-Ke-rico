@@ -13,4 +13,6 @@ RUN apt-get update \
 ENV PORT=10000
 
 COPY publicar/ /var/www/html/
-RUN chown -R www-data:www-data /var/www/html/api/respaldos
+# Tras el proxy de Render toda petición llega desde ::1, así que el filtro de localhost de diagnostico.php no protege nada
+RUN chown -R www-data:www-data /var/www/html/api/respaldos \
+ && rm /var/www/html/api/diagnostico.php
