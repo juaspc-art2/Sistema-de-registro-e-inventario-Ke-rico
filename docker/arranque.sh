@@ -1,5 +1,5 @@
 #!/bin/sh
-# Arranque del contenedor: MariaDB (solo en 127.0.0.1) y después Apache en primer plano.
+# Arranque del contenedor: MariaDB solo por socket, carga de los datos de demostración y después Apache.
 set -e
 
 mkdir -p /run/mysqld && chown mysql:mysql /run/mysqld
@@ -16,11 +16,18 @@ done
 
 # Contraseña nueva en cada arranque: no queda escrita en la imagen ni en el repositorio
 KERICO_DB_PASS=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')
-mariadb -e "ALTER USER 'kerico'@'localhost' IDENTIFIED BY '$KERICO_DB_PASS'"
+
+# La semilla corre sus fechas para que la última venta quede "ayer" según CURDATE(): se carga en cada arranque
+# y con la hora de Bogotá, no la UTC del contenedor, para que el panel muestre datos del día de la presentación
+mariadb -e "SET time_zone = '-05:00';
+SOURCE /opt/bd/kerico_seed.sql;
+SOURCE /opt/bd/procedimientos.sql;
+CREATE USER IF NOT EXISTS 'kerico'@'localhost';
+ALTER USER 'kerico'@'localhost' IDENTIFIED BY '$KERICO_DB_PASS';
+GRANT ALL PRIVILEGES ON kerico.* TO 'kerico'@'localhost';"
 
 # Estas variables mandan sobre las que tenga el servicio: la base es siempre la del contenedor.
 # Con host localhost PDO usa el socket de pdo_mysql.default_socket (definido en el Dockerfile)
 export KERICO_DB_HOST=localhost KERICO_DB_PORT=3306 KERICO_DB_NAME=kerico KERICO_DB_USER=kerico KERICO_DB_PASS
-unset KERICO_DB_SSL_CA
 
 exec apache2-foreground

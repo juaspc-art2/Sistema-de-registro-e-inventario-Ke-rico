@@ -19,8 +19,6 @@ return [
         'usuario'  => entorno('KERICO_DB_USER', 'root'),
         'password' => entorno('KERICO_DB_PASS', ''),
         'charset'  => 'utf8mb4',
-        // Ruta del certificado CA: activa TLS, que exigen las bases en la nube (Aiven, TiDB...)
-        'ssl_ca'   => entorno('KERICO_DB_SSL_CA', ''),
     ],
     // Sin KERICO_SMTP_HOST el sistema no envía correos. Puerto 465: TLS directo; otros: STARTTLS
     'correo' => [
