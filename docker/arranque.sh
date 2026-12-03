@@ -19,7 +19,7 @@ KERICO_DB_PASS=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')
 
 # La semilla corre sus fechas para que la última venta quede "ayer" según CURDATE(): se carga en cada arranque
 # y con la hora de Bogotá, no la UTC del contenedor, para que el panel muestre datos del día de la presentación
-mariadb -e "SET time_zone = '-05:00';
+mariadb --abort-source-on-error -e "SET time_zone = '-5:00';
 SOURCE /opt/bd/kerico_seed.sql;
 SOURCE /opt/bd/procedimientos.sql;
 CREATE USER IF NOT EXISTS 'kerico'@'localhost';
