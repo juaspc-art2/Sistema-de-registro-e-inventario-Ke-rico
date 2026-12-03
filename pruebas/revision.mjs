@@ -161,7 +161,7 @@ ok('3.1 rechaza precios negativos', negativo.status === 422, 'status=' + negativ
 const skuPrueba = 'PRB-' + Date.now().toString().slice(-6);
 const creado = await api('POST', '/inventario/productos', {
   token: TI,
-  body: { sku: skuPrueba, nombre: 'Producto de prueba', categoria_id: 1, precio_costo: 1000, precio_venta: 2500, iva_porcentaje: 8, punto_reorden: 5, stock_inicial: 30, unidad_medida: 'unidad' },
+  body: { sku: skuPrueba, nombre: 'Producto de prueba', descripcion: 'Descripcion de prueba', categoria_id: 1, precio_costo: 1000, precio_venta: 2500, iva_porcentaje: 8, punto_reorden: 5, stock_inicial: 30, unidad_medida: 'unidad' },
 });
 ok('3.1 crea el registro con datos validos', creado.status === 201, JSON.stringify(creado.j).slice(0, 140));
 const idPrueba = creado.j?.datos?.id;
@@ -217,13 +217,17 @@ ok('3.3 el registro se puede precargar', antesEditar.status === 200 && antesEdit
 ok('3.3 la precarga trae todos los campos del formulario',
   ['sku', 'nombre', 'categoria', 'precio_costo', 'precio_venta', 'punto_reorden', 'unidad_medida']
     .every((k) => antesEditar.j.datos[k] !== undefined));
+// El formulario de edición se llena con la fila del listado: si la descripción no viaja en ella, guardar la borra
+const filaLista = (await api('GET', '/inventario/productos?busqueda=' + skuPrueba, { token: TI })).j.datos.items[0];
+ok('3.3 la fila del listado trae la descripcion', filaLista?.descripcion === 'Descripcion de prueba', JSON.stringify(filaLista?.descripcion));
 
 const editado = await api('PUT', '/inventario/productos/' + idPrueba, {
   token: TA,
-  body: { sku: skuPrueba, nombre: 'Producto de prueba editado', categoria_id: 1, precio_costo: 1200, precio_venta: 3000, iva_porcentaje: 8, punto_reorden: 9, unidad_medida: 'unidad', activo: true },
+  body: { sku: skuPrueba, nombre: 'Producto de prueba editado', descripcion: filaLista?.descripcion, categoria_id: 1, precio_costo: 1200, precio_venta: 3000, iva_porcentaje: 8, punto_reorden: 9, unidad_medida: 'unidad', activo: true },
 });
 ok('3.3 actualiza correctamente', editado.status === 200 && editado.j.datos.nombre === 'Producto de prueba editado');
 ok('3.3 el cambio persiste en la base', sql("SELECT nombre FROM productos WHERE id=" + idPrueba) === 'Producto de prueba editado');
+ok('3.3 editar conserva la descripcion', sql("SELECT descripcion FROM productos WHERE id=" + idPrueba) === 'Descripcion de prueba');
 ok('3.3 el cambio de precio queda auditado',
   Number(sql("SELECT COUNT(*) FROM bitacora WHERE accion='PRECIO_MODIFICAR' AND entidad_id='" + idPrueba + "'")) > 0);
 const sinPermisoPrecio = await api('PUT', '/inventario/productos/' + idPrueba, {

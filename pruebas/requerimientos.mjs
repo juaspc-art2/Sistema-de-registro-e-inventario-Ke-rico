@@ -11,8 +11,8 @@ function ok(nombre, cond, extra = '') {
 
 export const CSRF = new Map();
 
-async function api(metodo, ruta, { token, body, raw } = {}) {
-  const h = {};
+async function api(metodo, ruta, { token, body, raw, cabeceras } = {}) {
+  const h = { ...cabeceras };
   if (body) h['Content-Type'] = 'application/json';
   if (token) h['Authorization'] = 'Bearer ' + token;
   if (token && CSRF.has(token)) h['X-CSRF-Kerico'] = CSRF.get(token);
@@ -503,6 +503,15 @@ ok('RNF6 informa minutos de inactividad', estado.j.datos.minutos_inactividad ===
 
 const sesiones = await api('GET', '/sistema/sesiones', { token: TA });
 ok('RNF3 lista sesiones concurrentes', sesiones.status === 200 && lista(sesiones).length >= 4, 'n=' + lista(sesiones).length);
+
+// En Render la petición llega desde el proxy local y Cloudflare manda la IP real en CF-Connecting-IP;
+// aquí la prueba también conecta desde la propia máquina, así que el servidor debe guardar esa IP
+await api('POST', '/auth/login', { body: { usuario: 'gerente', password: '123' }, cabeceras: { 'CF-Connecting-IP': '203.0.113.7' } });
+const conProxy = await api('GET', '/sistema/sesiones', { token: TA });
+ok('RNF7 la sesion guarda la IP real que manda el proxy', lista(conProxy).some((s) => s.ip === '203.0.113.7'));
+const ipFalsa = await api('POST', '/auth/login', { body: { usuario: 'gerente', password: '123' }, cabeceras: { 'CF-Connecting-IP': 'no-es-una-ip' } });
+ok('RNF7 una cabecera de IP invalida no se guarda', ipFalsa.status === 200
+  && !lista(await api('GET', '/sistema/sesiones', { token: TA })).some((s) => s.ip === 'no-es-una-ip'));
 
 // ---------- Anulacion ----------
 seccion('Anulacion de ventas');

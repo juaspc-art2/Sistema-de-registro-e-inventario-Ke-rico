@@ -15,6 +15,7 @@ final class Proveedor
 {
     public const ESTADOS = ['Activo', 'Inactivo', 'En revision'];
 
+    // Gemelas de sp_proveedor_obtener (database/procedimientos.sql): si cambia una columna calculada, cambiar las dos
     private const COLUMNAS = 'SELECT p.*,
                     (SELECT COUNT(*) FROM productos pr WHERE pr.proveedor_id = p.id AND pr.deleted_at IS NULL) AS productos,
                     (SELECT COUNT(*) FROM compras c WHERE c.proveedor_id = p.id) AS compras,

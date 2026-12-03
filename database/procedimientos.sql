@@ -111,6 +111,7 @@ BEGIN
   SELECT LAST_INSERT_ID() AS id;
 END $$
 
+-- Columnas calculadas gemelas de Proveedor::COLUMNAS (backend/modelo/Proveedor.php): si cambia una, cambiar las dos
 DROP PROCEDURE IF EXISTS sp_proveedor_obtener $$
 CREATE PROCEDURE sp_proveedor_obtener(IN p_id INT UNSIGNED)
 BEGIN
@@ -199,6 +200,7 @@ BEGIN
   SELECT LAST_INSERT_ID() AS id;
 END $$
 
+-- Mismas columnas que Usuario::paginar (backend/modelo/Usuario.php): si cambia una, cambiar las dos
 DROP PROCEDURE IF EXISTS sp_usuario_obtener $$
 CREATE PROCEDURE sp_usuario_obtener(IN p_id INT UNSIGNED)
 BEGIN

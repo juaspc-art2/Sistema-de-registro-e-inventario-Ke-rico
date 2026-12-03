@@ -138,7 +138,17 @@ final class Peticion
 
     public function ip(): string
     {
-        return (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+        $remota = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+        // En Render toda petición llega desde el proxy del propio contenedor (::1). Delante está Cloudflare, que
+        // escribe la IP del visitante en CF-Connecting-IP y pisa cualquier valor que mande el navegador.
+        // Solo se cree esa cabecera cuando quien conecta es la propia máquina: desde afuera no se puede inventar
+        if (in_array($remota, ['127.0.0.1', '::1'], true)) {
+            $real = (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? '');
+            if (filter_var($real, FILTER_VALIDATE_IP) !== false) {
+                return $real;
+            }
+        }
+        return $remota;
     }
 
     public function agente(): string

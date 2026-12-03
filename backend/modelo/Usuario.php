@@ -43,6 +43,7 @@ final class Usuario
             $parametros[] = (int) $filtros['activo'];
         }
 
+        // Mismas columnas que sp_usuario_obtener (database/procedimientos.sql): si cambia una, cambiar las dos
         return Paginador::consultar(
             'SELECT u.*, r.nombre AS rol,
                     (SELECT COUNT(*) FROM sesiones s WHERE s.usuario_id = u.id AND s.cerrada_en IS NULL) AS sesiones_activas',
