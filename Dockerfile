@@ -19,6 +19,7 @@ RUN apt-get update \
  && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
  && printf '%s\n' \
     'pdo_mysql.default_socket = /run/mysqld/mysqld.sock' \
+    'expose_php = Off' \
     '; Mitigación de php.net (oct-2026, CVE-2026-109619 y CVE-2026-115560): la app no usa sesiones de PHP' \
     'session.upload_progress.enabled = 0' \
     > "$PHP_INI_DIR/conf.d/kerico.ini"
