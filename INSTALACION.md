@@ -27,12 +27,12 @@ activadas por defecto en XAMPP.
 El script borra la base `kerico` si existe, la vuelve a crear y carga:
 
 - 21 tablas y 1 vista de consulta
-- 4 roles y 22 permisos
-- 4 usuarios de prueba
-- 6 categorías, 12 proveedores y 23 productos del menú real
-- 8 compras, 22 ventas con su detalle y sus comprobantes, con fechas recientes: al importar,
+- 25 roles y 25 permisos (solo Administrador, Gerente, Cajero e Inventario tienen permisos asignados)
+- 25 usuarios, entre ellos las 4 cuentas de prueba
+- 25 categorías, 25 proveedores, 25 productos, 25 clientes y 25 promociones
+- 25 compras, 25 ventas con su detalle y sus comprobantes, con fechas recientes: al importar,
   la semilla corre todas sus fechas para que la última venta quede en el día de ayer
-- 94 movimientos de inventario, 7 alertas y la bitácora inicial
+- 129 movimientos de inventario, 25 alertas y la bitácora inicial
 
 Si prefiere la consola:
 
